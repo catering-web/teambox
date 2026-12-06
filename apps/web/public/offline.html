@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>TeamBox · No connection</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #f8f8f9;
+        color: #18181b;
+        font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main { width: 100%; max-width: 340px; text-align: center; }
+      .logo {
+        width: 56px; height: 56px; margin: 0 auto 20px;
+        border-radius: 14px; background: #111827;
+        display: flex; align-items: center; justify-content: center;
+      }
+      h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.01em; }
+      p { margin: 0 0 24px; color: #6b7280; font-size: 15px; }
+      button {
+        width: 100%; padding: 12px 16px; border: 0; border-radius: 8px;
+        background: #111827; color: #fff; font: 600 15px system-ui, sans-serif;
+      }
+      button:active { opacity: 0.85; }
+      .status { margin-top: 14px; font-size: 13px; color: #9ca3af; min-height: 20px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="logo" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5" />
+          <path d="M12 22V12" />
+        </svg>
+      </div>
+      <h1>No internet connection</h1>
+      <p>TeamBox needs the internet to load. Check your Wi-Fi or mobile data. It will reconnect by itself.</p>
+      <button id="retry" type="button">Try again</button>
+      <div class="status" id="status"></div>
+    </main>
+    <script>
+      // Shown by the phone app when the live site can't load (see capacitor.config.ts: errorPath).
+      var SITE = 'https://team-clock-80x.pages.dev/';
+
+      // Spanish when the phone is set to Spanish.
+      var ES = (navigator.language || '').toLowerCase().indexOf('es') === 0;
+      var TEXT = ES
+        ? {
+            title: 'Sin conexión a internet',
+            body: 'TeamBox necesita internet para cargar. Revisa tu Wi-Fi o datos móviles. Se reconectará solo.',
+            retry: 'Intentar de nuevo',
+            connecting: 'Conectando…',
+            offline: 'Sigue sin conexión. Reintentando automáticamente…',
+            loading: 'Conectado. Cargando…',
+          }
+        : {
+            title: 'No internet connection',
+            body: 'TeamBox needs the internet to load. Check your Wi-Fi or mobile data. It will reconnect by itself.',
+            retry: 'Try again',
+            connecting: 'Connecting…',
+            offline: 'Still offline. Retrying automatically…',
+            loading: 'Connected. Loading…',
+          };
+      document.documentElement.lang = ES ? 'es' : 'en';
+      document.querySelector('h1').textContent = TEXT.title;
+      document.querySelector('main p').textContent = TEXT.body;
+      document.getElementById('retry').textContent = TEXT.retry;
+      var status = document.getElementById('status');
+      var checking = false;
+
+      function check(manual) {
+        if (checking) return;
+        checking = true;
+        if (manual) status.textContent = TEXT.connecting;
+        // A tiny request to see if the site is reachable before leaving this page.
+        fetch(SITE + 'manifest.webmanifest?ping=' + Date.now(), { cache: 'no-store', mode: 'no-cors' })
+          .then(function () {
+            status.textContent = TEXT.loading;
+            window.location.replace(SITE);
+          })
+          .catch(function () {
+            if (manual) status.textContent = TEXT.offline;
+          })
+          .finally(function () {
+            checking = false;
+          });
+      }
+
+      document.getElementById('retry').addEventListener('click', function () { check(true); });
+      window.addEventListener('online', function () { check(false); });
+      setInterval(function () { check(false); }, 8000);
+    </script>
+  </body>
+</html>

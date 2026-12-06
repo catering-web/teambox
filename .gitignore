@@ -1,0 +1,20 @@
+node_modules/
+.env
+.env*.local
+*.sql.gz
+backups/
+.DS_Store
+
+# Built Android app (published with the website, rebuilt by android/build-release.ps1)
+apps/web/public/files/*.apk
+
+# Personal Claude Code settings (may hold local permissions)
+.claude/settings.local.json
+
+# App signing keys: never commit (kept in C:\Users\<you>\TeamBox-signing)
+*.jks
+*.keystore
+keystore.properties
+
+# One-off copy of the database updates (already in supabase/migrations)
+RUN-THIS-IN-SUPABASE.sql

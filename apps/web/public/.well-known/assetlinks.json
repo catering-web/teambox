@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.teamclock.app",
+      "sha256_cert_fingerprints": ["9D:85:21:C0:EA:4C:82:08:B6:6C:7A:01:11:5D:CE:FB:ED:2F:F3:3E:A5:9A:85:B0:1A:E6:77:62:AD:45:8A:6B"]
+    }
+  }
+]

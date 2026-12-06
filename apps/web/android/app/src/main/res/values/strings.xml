@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">TeamBox</string>
+    <string name="title_activity_main">TeamBox</string>
+    <string name="package_name">com.teamclock.app</string>
+    <string name="custom_url_scheme">com.teamclock.app</string>
+</resources>

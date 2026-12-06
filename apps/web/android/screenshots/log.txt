@@ -1,0 +1,21 @@
+--------- beginning of main
+11-29 11:44:23.156  4322  4350 E chromium: [1129/114423.153455:ERROR:android_webview/browser/variations/variations_seed_loader.cc:39] Seed missing signature.
+11-29 11:44:23.156  4322  4350 I chromium: [1129/114423.156419:INFO:android_webview/browser/variations/variations_seed_loader.cc:67] Failed to open file for reading.: No such file or directory (2)
+11-29 11:44:23.614  4322  4357 W chromium: [WARNING:net/dns/dns_config_service_android.cc:69] Failed to read DnsConfig.
+11-29 11:44:23.654  4322  4322 W chromium: [WARNING:android_webview/browser/network_service/net_helpers.cc:137] HTTP Cache size is: 20971520
+11-29 11:44:24.003  4322  4322 D Capacitor: Starting BridgeActivity
+11-29 11:44:24.274  4322  4322 D Capacitor: Registering plugin instance: CapacitorCookies
+11-29 11:44:24.293  4322  4322 D Capacitor: Registering plugin instance: WebView
+11-29 11:44:24.300  4322  4322 D Capacitor: Registering plugin instance: CapacitorHttp
+11-29 11:44:24.307  4322  4322 D Capacitor: Registering plugin instance: SystemBars
+11-29 11:44:24.323  4322  4322 D Capacitor: Registering plugin instance: BackgroundGeolocation
+11-29 11:44:24.404  4322  4322 W Capacitor: Unable to read file at path public/plugins
+11-29 11:44:24.430  4322  4322 D Capacitor: Loading app at https://team-clock-80x.pages.dev
+11-29 11:44:24.582  4361  4382 W chromium: [WARNING:content/child/runtime_features.cc:564] Fenced frames cannot be enabled in this configuration. Use --enable-features=FencedFrames instead.
+11-29 11:44:24.582  4361  4382 W chromium: [WARNING:content/child/runtime_features.cc:589] Topics cannot be enabled in this configuration. Use --enable-features=BrowsingTopics in addition.
+11-29 11:44:24.582  4361  4382 W chromium: [WARNING:content/child/runtime_features.cc:610] SharedStorage cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI in addition.
+11-29 11:44:24.856  4322  4322 D Capacitor: App started
+11-29 11:44:24.860  4322  4322 D Capacitor: App resumed
+11-29 11:44:38.200  4322  4322 W Capacitor/Console: File: https://team-clock-80x.pages.dev/maplibre/maplibre-gl-worker.mjs - Line 5 - Msg: layers[highway-shield-non-us].filter[1]: Expected value to be of type number, but found null instead. Falling back to false.
+11-29 11:44:38.201  4322  4322 W Capacitor/Console: File: https://team-clock-80x.pages.dev/maplibre/maplibre-gl-worker.mjs - Line 5 - Msg: layers[highway-shield-us-interstate].filter[1]: Expected value to be of type number, but found null instead. Falling back to false.
+11-29 11:44:38.202  4322  4322 W Capacitor/Console: File: https://team-clock-80x.pages.dev/maplibre/maplibre-gl-worker.mjs - Line 5 - Msg: layers[road_shield_us].filter[1]: Expected value to be of type number, but found null instead. Falling back to false.

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Nothing may make the page wider than the screen: in the phone app that zooms the
+   page and pushes the bottom menu off screen. */
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  background: #f8f8f9;
+  color: #18181b;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fallback map tiles: soft, muted look close to the modern "Map" style. */
+.map-tiles-muted {
+  filter: grayscale(0.85) brightness(1.06) contrast(0.9);
+}
+
+/* Keep map controls below dropdowns and dialogs. */
+.leaflet-container {
+  z-index: 0;
+  font: inherit;
+}
