@@ -3,7 +3,7 @@
 import { Box, ScanFace } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 
-import { errorMessage, supabase } from '@/lib/supabase';
+import { errorMessage, PUBLIC_SITE_URL, supabase } from '@/lib/supabase';
 import { isCancel, PASSKEY_KEY, passkeysSupported } from '@/lib/faceid';
 import { LanguageSwitch, useT } from '@/lib/i18n';
 import { isPhoneApp } from '@/lib/tracking';
@@ -12,7 +12,7 @@ export default function Login() {
   const t = useT();
   const [canPasskey, setCanPasskey] = useState(false);
   const [inApp, setInApp] = useState(false);
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin');
   const [joinCode, setJoinCode] = useState('');
   // Company from the registration link, e.g. { name: 'Bubbys house', form_questions: 6 }
   const [joining, setJoining] = useState<{ name: string; form_questions: number; as_manager?: boolean } | null>(null);
@@ -44,6 +44,15 @@ export default function Login() {
     setMessage(null);
     setBusy(true);
     try {
+      if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: PUBLIC_SITE_URL });
+        if (error) throw error;
+        setMessage({
+          text: t('If {email} has a TeamBox account, we sent it a link. Open the email, tap the link, and choose a new password. Check spam if you don’t see it.', { email: email.trim() }),
+          error: false,
+        });
+        return;
+      }
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -162,7 +171,9 @@ export default function Login() {
           </span>
           <div>
             <h1 className="text-xl font-semibold tracking-tight">
-              {mode === 'signin'
+              {mode === 'reset'
+                ? t('Reset your password')
+                : mode === 'signin'
                 ? t('Sign in')
                 : joining
                   ? joining.as_manager
@@ -171,7 +182,9 @@ export default function Login() {
                   : t('Create your account')}
             </h1>
             <p className="text-sm text-gray-500">
-              {mode === 'signin'
+              {mode === 'reset'
+                ? t('Enter your sign-in email. We’ll email you a link to choose a new password.')
+                : mode === 'signin'
                 ? joining
                   ? t('Already have an account? Sign in to join {company}.', { company: joining.name })
                   : t('Clock in, see your tasks, and talk to your team.')
@@ -199,6 +212,7 @@ export default function Login() {
           </>
         )}
         <input className={input} type="email" placeholder={t('Email')} required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {mode !== 'reset' && (
         <input
           className={input}
           type="password"
@@ -209,6 +223,19 @@ export default function Login() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        )}
+        {mode === 'signin' && (
+          <button
+            type="button"
+            className="-mt-1 self-end text-sm text-gray-500 hover:text-gray-900"
+            onClick={() => {
+              setMessage(null);
+              setMode('reset');
+            }}
+          >
+            {t('Forgot password?')}
+          </button>
+        )}
         {message && (
           <p className={message.error ? 'text-sm text-red-600' : 'text-sm text-green-700'}>{message.text}</p>
         )}
@@ -217,7 +244,7 @@ export default function Login() {
           disabled={busy}
           className="mt-2 rounded-md bg-gray-900 text-sm px-4 py-2.5 font-medium text-white hover:bg-gray-800 disabled:opacity-60"
         >
-          {busy ? t('Please wait…') : mode === 'signin' ? t('Sign in') : t('Create account')}
+          {busy ? t('Please wait…') : mode === 'reset' ? t('Email me a reset link') : mode === 'signin' ? t('Sign in') : t('Create account')}
         </button>
         {mode === 'signin' && canPasskey && (
           <button
@@ -237,7 +264,7 @@ export default function Login() {
             setMode(mode === 'signin' ? 'signup' : 'signin');
           }}
         >
-          {mode === 'signin' ? t('New employee? Create an account') : t('Already have an account? Sign in')}
+          {mode === 'signin' ? t('New employee? Create an account') : mode === 'reset' ? t('Back to sign in') : t('Already have an account? Sign in')}
         </button>
         {!inApp && (
           <a href="/get-app" className="mt-4 border-t border-gray-100 pt-4 text-center text-sm text-gray-500 hover:text-gray-900">

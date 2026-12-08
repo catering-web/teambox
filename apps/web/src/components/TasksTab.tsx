@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Camera, Check, CheckCircle2, MapPin, RotateCcw } from 'lucide-react';
+import { AlertTriangle, Camera, Check, CheckCircle2, MapPin, Pencil, RotateCcw } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 import { tr, useT } from '@/lib/i18n';
@@ -424,6 +424,7 @@ function Results({
 }
 
 function Manage({ data, names, onChange }: { data: Data; names: Map<string, string>; onChange: () => void }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
   const describe = (t: Task) => {
     const who = t.assign_all
       ? 'Everyone'
@@ -431,18 +432,37 @@ function Manage({ data, names, onChange }: { data: Data; names: Map<string, stri
         ? `Team: ${data.teams.find((tm) => tm.id === t.team_id)?.name ?? '(deleted team)'}`
         : data.assignees.filter((a) => a.task_id === t.id).map((a) => names.get(a.user_id) ?? '?').join(', ') || 'Nobody';
     const when =
-      t.repeat === 'once'
+      t.repeat === 'clock_in'
+        ? `When they clock in, within ${t.due_minutes ?? 30} min${t.days_of_week.length < 7 ? ` (${t.days_of_week.map((d) => DAYS[d - 1]).join(', ')})` : ''}`
+        : t.repeat === 'once'
         ? `Once, ${dateTime(t.due_at!)}`
         : `Daily at ${t.due_time!.slice(0, 5)}${t.days_of_week.length < 7 ? ` (${t.days_of_week.map((d) => DAYS[d - 1]).join(', ')})` : ''}`;
     return `${when} · ${who}${t.completion === 'anyone' ? ' (one person does it)' : ''}${t.only_on_shift ? ' · on the clock only' : ''}`;
   };
 
+  const timezone = data.settings?.timezone ?? 'America/New_York';
   return (
     <div className="flex flex-col gap-5">
-      <TaskForm team={data.team} teams={data.teams} timezone={data.settings?.timezone ?? 'America/New_York'} onCreated={onChange} />
+      <TaskForm team={data.team} teams={data.teams} timezone={timezone} onCreated={onChange} />
       <div className="rounded-lg border border-gray-200 bg-white">
         {data.tasks.length === 0 && <p className="p-5 text-sm text-gray-500">No tasks yet.</p>}
-        {data.tasks.map((t) => (
+        {data.tasks.map((t) =>
+          editingId === t.id ? (
+            <div key={t.id} className="border-b border-gray-100 bg-gray-50 p-3 last:border-0">
+              <TaskForm
+                team={data.team}
+                teams={data.teams}
+                timezone={timezone}
+                editing={t}
+                editingPeople={data.assignees.filter((a) => a.task_id === t.id).map((a) => a.user_id)}
+                onCreated={() => {
+                  setEditingId(null);
+                  onChange();
+                }}
+                onCancel={() => setEditingId(null)}
+              />
+            </div>
+          ) : (
           <div key={t.id} className="flex items-center gap-3 border-b border-gray-100 p-4 last:border-0">
             <div className="flex-1">
               <div className="flex items-center gap-2 font-medium">
@@ -453,6 +473,12 @@ function Manage({ data, names, onChange }: { data: Data; names: Map<string, stri
               </div>
               <div className="text-xs text-gray-500">{describe(t)}</div>
             </div>
+            <button
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm text-gray-700 hover:bg-gray-100"
+              onClick={() => setEditingId(t.id)}
+            >
+              <Pencil size={14} /> Edit
+            </button>
             <button
               className="rounded px-2 py-1 text-sm text-gray-600 hover:bg-gray-100"
               onClick={async () => {
@@ -473,10 +499,18 @@ function Manage({ data, names, onChange }: { data: Data; names: Map<string, stri
               Delete
             </button>
           </div>
-        ))}
+          ),
+        )}
       </div>
     </div>
   );
+}
+
+/** "2026-12-08T14:30" in the browser's local time, for a datetime-local input. */
+function toLocalInput(iso: string | null | undefined) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 function TaskForm({
@@ -484,31 +518,42 @@ function TaskForm({
   teams,
   timezone,
   onCreated,
+  editing,
+  editingPeople,
+  onCancel,
 }: {
   team: TeamMember[];
   teams: Team[];
   timezone: string;
   onCreated: () => void;
+  /** When set, the form edits this task instead of creating a new one. */
+  editing?: Task;
+  editingPeople?: string[];
+  onCancel?: () => void;
 }) {
-  const [title, setTitle] = useState('');
-  const [instructions, setInstructions] = useState('');
-  const [responseType, setResponseType] = useState<ResponseType>('check');
-  const [min, setMin] = useState('');
-  const [max, setMax] = useState('');
-  const [unit, setUnit] = useState('');
-  const [requirePhoto, setRequirePhoto] = useState(false);
-  const [photoLabel, setPhotoLabel] = useState('');
-  const [assignTo, setAssignTo] = useState<'all' | 'team' | 'people'>('all');
+  const e0 = editing;
+  const [title, setTitle] = useState(e0?.title ?? '');
+  const [instructions, setInstructions] = useState(e0?.instructions ?? '');
+  const [responseType, setResponseType] = useState<ResponseType>(e0?.response_type ?? 'check');
+  const [min, setMin] = useState(e0?.number_min != null ? String(e0.number_min) : '');
+  const [max, setMax] = useState(e0?.number_max != null ? String(e0.number_max) : '');
+  const [unit, setUnit] = useState(e0?.unit ?? '');
+  const [requirePhoto, setRequirePhoto] = useState(e0 ? e0.require_photo && e0.response_type !== 'photo' : false);
+  const [photoLabel, setPhotoLabel] = useState(e0?.photo_label ?? '');
+  const [assignTo, setAssignTo] = useState<'all' | 'team' | 'people'>(
+    !e0 || e0.assign_all ? 'all' : e0.team_id ? 'team' : 'people',
+  );
   const assignAll = assignTo === 'all';
-  const [teamId, setTeamId] = useState('');
-  const [people, setPeople] = useState<string[]>([]);
-  const [completion, setCompletion] = useState<'each' | 'anyone'>('anyone');
-  const [onlyOnShift, setOnlyOnShift] = useState(true);
-  const [repeat, setRepeat] = useState<'once' | 'daily'>('daily');
-  const [dueAt, setDueAt] = useState('');
-  const [dueTime, setDueTime] = useState('14:00');
-  const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
-  const [remind, setRemind] = useState(0);
+  const [teamId, setTeamId] = useState(e0?.team_id ?? '');
+  const [people, setPeople] = useState<string[]>(editingPeople ?? []);
+  const [completion, setCompletion] = useState<'each' | 'anyone'>(e0?.completion ?? 'anyone');
+  const [onlyOnShift, setOnlyOnShift] = useState(e0?.only_on_shift ?? true);
+  const [repeat, setRepeat] = useState<'once' | 'daily' | 'clock_in'>(e0?.repeat ?? 'daily');
+  const [dueMinutes, setDueMinutes] = useState(e0?.due_minutes ?? 30);
+  const [dueAt, setDueAt] = useState(toLocalInput(e0?.due_at));
+  const [dueTime, setDueTime] = useState(e0?.due_time?.slice(0, 5) ?? '14:00');
+  const [days, setDays] = useState<number[]>(e0?.days_of_week ?? [1, 2, 3, 4, 5, 6, 7]);
+  const [remind, setRemind] = useState(e0?.remind_minutes_before ?? 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -517,11 +562,9 @@ function TaskForm({
     setError(null);
     if (assignTo === 'people' && people.length === 0) return setError('Choose at least one person, or assign to everyone.');
     if (assignTo === 'team' && !teamId) return setError('Choose a team.');
-    if (repeat === 'daily' && days.length === 0) return setError('Choose at least one day.');
+    if (repeat !== 'once' && days.length === 0) return setError('Choose at least one day.');
     setBusy(true);
-    const { data, error } = await supabase
-      .from('tasks')
-      .insert({
+    const fields = {
         title: title.trim(),
         instructions: instructions.trim(),
         response_type: responseType,
@@ -532,24 +575,36 @@ function TaskForm({
         photo_label: (responseType === 'photo' || requirePhoto) && photoLabel.trim() ? photoLabel.trim() : null,
         assign_all: assignAll,
         team_id: assignTo === 'team' ? teamId : null,
-        completion,
-        only_on_shift: onlyOnShift,
+        // Clock-in tasks: everyone does their own, and they're clocked in by definition.
+        completion: repeat === 'clock_in' ? 'each' : completion,
+        only_on_shift: repeat === 'clock_in' ? true : onlyOnShift,
         repeat,
         due_at: repeat === 'once' ? new Date(dueAt).toISOString() : null,
         due_time: repeat === 'daily' ? dueTime : null,
+        // Only sent for clock-in tasks, so other tasks still save on a database without this column yet.
+        ...(repeat === 'clock_in' ? { due_minutes: dueMinutes } : {}),
         days_of_week: [...days].sort(),
         remind_minutes_before: remind,
-      })
-      .select('id')
-      .single();
-    if (!error && assignTo === 'people' && data) {
-      const { error: aErr } = await supabase
-        .from('task_assignees')
-        .insert(people.map((user_id) => ({ task_id: data.id, user_id })));
-      if (aErr) setError(errorMessage(aErr));
+    };
+    const { data, error } = editing
+      ? await supabase.from('tasks').update(fields).eq('id', editing.id).select('id').single()
+      : await supabase.from('tasks').insert(fields).select('id').single();
+    if (!error && data) {
+      // Editing: replace the list of chosen people.
+      if (editing) {
+        const { error: dErr } = await supabase.from('task_assignees').delete().eq('task_id', data.id);
+        if (dErr) setError(errorMessage(dErr));
+      }
+      if (assignTo === 'people') {
+        const { error: aErr } = await supabase
+          .from('task_assignees')
+          .insert(people.map((user_id) => ({ task_id: data.id, user_id })));
+        if (aErr) setError(errorMessage(aErr));
+      }
     }
     setBusy(false);
     if (error) return setError(errorMessage(error));
+    if (editing) return onCreated();
     setTitle('');
     setInstructions('');
     setMin('');
@@ -564,7 +619,7 @@ function TaskForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-5">
-      <h2 className="text-lg font-semibold">New task</h2>
+      <h2 className="text-lg font-semibold">{editing ? 'Edit task' : 'New task'}</h2>
       <input className={input} required maxLength={200} placeholder="Title, e.g. Walk-in fridge temperature" value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea className={`${input} min-h-16`} maxLength={4000} placeholder="Instructions (optional)" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
 
@@ -656,10 +711,41 @@ function TaskForm({
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">When?</legend>
         <div className="flex flex-wrap gap-2">
+          <button type="button" className={chip(repeat === 'clock_in')} onClick={() => setRepeat('clock_in')}>When they clock in</button>
           <button type="button" className={chip(repeat === 'daily')} onClick={() => setRepeat('daily')}>Repeats (recurring)</button>
           <button type="button" className={chip(repeat === 'once')} onClick={() => setRepeat('once')}>One time only</button>
         </div>
-        {repeat === 'daily' ? (
+        {repeat === 'clock_in' ? (
+          <>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              Must be done within
+              <select className="rounded-md border border-gray-300 px-2 py-1" value={dueMinutes} onChange={(e) => setDueMinutes(Number(e.target.value))}>
+                {[10, 15, 20, 30, 45, 60, 90, 120].map((m) => (
+                  <option key={m} value={m}>
+                    {m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours`}
+                  </option>
+                ))}
+              </select>
+              of clocking in
+            </label>
+            <div className="flex flex-wrap gap-1">
+              {DAYS.map((d, i) => (
+                <button
+                  type="button"
+                  key={d}
+                  className={chip(days.includes(i + 1))}
+                  onClick={() => setDays((ds) => (ds.includes(i + 1) ? ds.filter((x) => x !== i + 1) : [...ds, i + 1]))}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500">
+              Each person gets it the moment they clock in on the days you pick (e.g. morning fridge temperatures). If it
+              isn&apos;t done in time, you get an overdue alert.
+            </p>
+          </>
+        ) : repeat === 'daily' ? (
           <>
             <div className="flex items-center gap-2">
               <input type="time" required className={`${input} w-36`} value={dueTime} onChange={(e) => setDueTime(e.target.value)} />
@@ -685,6 +771,7 @@ function TaskForm({
         ) : (
           <input type="datetime-local" required className={`${input} w-64`} value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
         )}
+        {repeat !== 'clock_in' && (
         <label className="flex items-center gap-2 text-sm text-gray-700">
           Remind
           <select className="rounded-md border border-gray-300 px-2 py-1" value={remind} onChange={(e) => setRemind(Number(e.target.value))}>
@@ -695,12 +782,23 @@ function TaskForm({
             ))}
           </select>
         </label>
+        )}
       </fieldset>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button disabled={busy} className="rounded-md bg-gray-900 text-sm px-4 py-2.5 font-medium text-white hover:bg-gray-800 disabled:opacity-60">
-        {busy ? 'Creating…' : 'Create task'}
-      </button>
+      {editing && (
+        <p className="text-xs text-gray-500">Changes apply to new items from now on. Items already given out stay as they are.</p>
+      )}
+      <div className="flex gap-2">
+        <button disabled={busy} className="flex-1 rounded-md bg-gray-900 text-sm px-4 py-2.5 font-medium text-white hover:bg-gray-800 disabled:opacity-60">
+          {editing ? (busy ? 'Saving…' : 'Save changes') : busy ? 'Creating…' : 'Create task'}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="rounded-md border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 }

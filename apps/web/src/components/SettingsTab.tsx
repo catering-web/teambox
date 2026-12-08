@@ -54,6 +54,8 @@ export default function SettingsTab({ company, onCompanyChanged }: { company: My
         location_timeout_minutes: settings.location_timeout_minutes,
         outside_fence_minutes: settings.outside_fence_minutes,
         task_overdue_minutes: settings.task_overdue_minutes,
+        // Only once the database has this setting, so saving still works before that update is run.
+        ...(settings.late_clock_in_minutes !== undefined ? { late_clock_in_minutes: settings.late_clock_in_minutes } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('company_id', company.id);
@@ -206,6 +208,22 @@ export default function SettingsTab({ company, onCompanyChanged }: { company: My
           shift ends at the last time their location was received. Checked every 5 minutes.
         </p>
       </fieldset>
+
+      <div className="flex flex-col gap-1">
+        <OptionalNumber
+          label="Alert managers when someone hasn't clocked in"
+          unit="minutes after their scheduled start"
+          value={settings.late_clock_in_minutes ?? null}
+          fallback={30}
+          min={5}
+          max={240}
+          step={5}
+          onChange={(v) => set('late_clock_in_minutes', v)}
+        />
+        <p className="text-xs text-gray-500">
+          Uses the published shifts in Schedule. The employee also gets a reminder.
+        </p>
+      </div>
 
       <label className="flex flex-col gap-1 text-sm font-medium">
         Alert managers when a task is overdue by

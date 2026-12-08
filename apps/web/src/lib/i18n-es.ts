@@ -331,6 +331,22 @@ export const ES: Record<string, string> = {
   "Tasks for me and overdue tasks": "Mis tareas y tareas atrasadas",
   "New or changed shifts in the schedule": "Turnos nuevos o cambiados en el horario",
   "Also alert me when TeamBox is in the background (computer)": "Avisarme también cuando TeamBox está en segundo plano (computadora)",
+  // ── Password reset ───────────────────────────────────────────────────
+  "Choose a new password": "Elige una contraseña nueva",
+  "Save new password": "Guardar contraseña nueva",
+  "Forgot password?": "¿Olvidaste tu contraseña?",
+  "Reset your password": "Restablecer tu contraseña",
+  "Enter your sign-in email. We’ll email you a link to choose a new password.": "Escribe tu correo de inicio de sesión. Te enviaremos un enlace para elegir una contraseña nueva.",
+  "Email me a reset link": "Enviarme el enlace",
+  "Back to sign in": "Volver a iniciar sesión",
+  "If {email} has a TeamBox account, we sent it a link. Open the email, tap the link, and choose a new password. Check spam if you don’t see it.": "Si {email} tiene una cuenta de TeamBox, le enviamos un enlace. Abre el correo, toca el enlace y elige una contraseña nueva. Revisa el correo no deseado si no lo ves.",
+  // ── Clock-in tasks and alerts ────────────────────────────────────────
+  "You have 1 task to do": "Tienes 1 tarea por hacer",
+  "You have {count} tasks to do": "Tienes {count} tareas por hacer",
+  "Tap to open your tasks.": "Toca para abrir tus tareas.",
+  "Someone hasn’t clocked in for their scheduled shift (and my own reminder)": "Alguien no marcó entrada en su turno programado (y mi propio recordatorio)",
+  "A task is overdue": "Una tarea está atrasada",
+  "An answer is out of range (e.g. a temperature too high)": "Una respuesta está fuera de rango (p. ej. una temperatura muy alta)",
 };
 
 /** Messages that start with a fixed English part followed by details. */

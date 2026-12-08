@@ -55,6 +55,9 @@ const NOTIFICATION_OPTIONS: { key: string; label: string; managersOnly?: boolean
   { key: 'registration', label: 'Registration forms filled in', managersOnly: true },
   { key: 'alert_left_site', label: 'Pop-up when someone leaves their job site', managersOnly: true },
   { key: 'alert_no_location', label: 'Pop-up when someone’s location stops', managersOnly: true },
+  { key: 'late_clock_in', label: 'Someone hasn’t clocked in for their scheduled shift (and my own reminder)' },
+  { key: 'task_overdue', label: 'A task is overdue', managersOnly: true },
+  { key: 'task_out_of_range', label: 'An answer is out of range (e.g. a temperature too high)', managersOnly: true },
   { key: 'alert_long_shift', label: 'Pop-up when someone is clocked in 12+ hours', managersOnly: true },
   { key: 'popups', label: 'Also alert me when TeamBox is in the background (computer)' },
 ];

@@ -22,6 +22,7 @@ import { isPhoneApp, PROBLEM_TEXT } from '@/lib/tracking';
 import { useChangeVersion } from '@/lib/realtime';
 import { errorMessage, fetchSettings, formatDuration, supabase, type CompanySettings } from '@/lib/supabase';
 import LiveClock from './LiveClock';
+import OpenTasksBanner from './OpenTasksBanner';
 
 type OpenShift = { id: string; clock_in_at: string; job_sites: { name: string } | null };
 
@@ -56,10 +57,12 @@ export default function ClockTab({
   userId,
   faceIdExempt,
   selfieExempt,
+  onOpenTasks,
 }: {
   userId: string;
   faceIdExempt: boolean;
   selfieExempt: boolean;
+  onOpenTasks: () => void;
 }) {
   const t = useT();
   const [data, setData] = useState<{ shift: OpenShift | null; weekMs: number } | null>(null);
@@ -234,6 +237,7 @@ export default function ClockTab({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-5">
       <LiveClock big />
+      <OpenTasksBanner userId={userId} onOpen={onOpenTasks} />
       <div className="rounded-xl border border-gray-200 bg-white p-6 text-center shadow-sm">
         {shift ? (
           <>

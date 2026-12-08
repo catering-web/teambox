@@ -37,6 +37,7 @@ import IntegrationsTab from './IntegrationsTab';
 import LiveTab from './LiveTab';
 import Login from './Login';
 import LiveClock from './LiveClock';
+import SetNewPassword, { OPENED_FOR_PASSWORD_RESET } from './SetNewPassword';
 import NotificationBell from './NotificationBell';
 import PasskeyBanner from './PasskeyBanner';
 import RegistrationForm from './RegistrationForm';
@@ -110,9 +111,14 @@ export default function Dashboard() {
       }
       setSession(data.session);
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'PASSWORD_RECOVERY') setResettingPassword(true);
+      setSession(s);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
+  // Opened the "reset your password" email link: ask for a new password first.
+  const [resettingPassword, setResettingPassword] = useState(OPENED_FOR_PASSWORD_RESET);
 
   const userId = session?.user.id;
 
@@ -174,6 +180,7 @@ export default function Dashboard() {
     return <div className="flex flex-1 items-center justify-center text-sm text-gray-500">{tl('Loading…')}</div>;
   }
   if (!session) return <Login />;
+  if (resettingPassword) return <SetNewPassword onDone={() => setResettingPassword(false)} />;
   if (!loaded?.base) {
     return <Centered title={tl('Something went wrong')} text={tl('Your account could not be loaded. Try signing out and back in.')} />;
   }
@@ -382,7 +389,12 @@ export default function Dashboard() {
           </div>
           <p className="-mt-3 mb-6 hidden text-sm text-gray-500 md:block">{tl(active.description)}</p>
           {currentTab === 'clock' && (
-            <ClockTab userId={profile.id} faceIdExempt={profile.face_id_exempt} selfieExempt={profile.selfie_exempt} />
+            <ClockTab
+              userId={profile.id}
+              faceIdExempt={profile.face_id_exempt}
+              selfieExempt={profile.selfie_exempt}
+              onOpenTasks={() => go('tasks')}
+            />
           )}
           {currentTab === 'live' && <LiveTab />}
           {currentTab === 'schedule' && <ScheduleTab me={profile} isManager={isManager} />}

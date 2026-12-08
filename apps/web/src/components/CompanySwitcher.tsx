@@ -6,6 +6,7 @@
  */
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import type { MyCompany } from '@/lib/supabase';
 import CompanySetup from './CompanySetup';
@@ -59,8 +60,10 @@ export default function CompanySwitcher({
         </button>
       </div>
 
-      {adding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setAdding(false)}>
+      {/* Drawn at page level so the side menu can't put it under the map. */}
+      {adding &&
+        createPortal(
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/40 p-4" onClick={() => setAdding(false)}>
           <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
             <CompanySetup
               compact
@@ -71,8 +74,9 @@ export default function CompanySwitcher({
               onCancel={() => setAdding(false)}
             />
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </>
   );
 }

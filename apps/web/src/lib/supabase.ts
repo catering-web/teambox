@@ -131,6 +131,7 @@ export type CompanySettings = {
   location_timeout_minutes: number | null;
   outside_fence_minutes: number | null;
   task_overdue_minutes: number;
+  late_clock_in_minutes?: number | null;
 };
 
 export async function fetchSettings(): Promise<CompanySettings | null> {
@@ -155,7 +156,8 @@ export type Task = {
   team_id: string | null;
   completion: 'each' | 'anyone';
   only_on_shift: boolean;
-  repeat: 'once' | 'daily';
+  repeat: 'once' | 'daily' | 'clock_in';
+  due_minutes?: number;
   due_at: string | null;
   due_time: string | null;
   days_of_week: number[];
